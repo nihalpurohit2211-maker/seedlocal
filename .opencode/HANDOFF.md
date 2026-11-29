@@ -9,15 +9,16 @@
 - No task worktrees yet. Worktrees are created per task under `.opencode/worktrees/<id>` and removed after merge.
 
 ## Completed tasks
-- W1.1 Origin + Host 403 — `46cffd7`.
-- W1.3 Landing page at `/` — `1fab475`.
-- W1.6 Non-string entity/field ? bad_input — `177a31f`.
-- W1.4 `/proof` + `docs/proof.html` — `b418cb0`, `31c0ca4` (reproducible build fix).
-- All merged to main; worktrees removed.
+- W1.1 `46cffd7`, W1.1b `4c563d4`, W1.2 `9da60d9`, W1.3 `1fab475`, W1.6 `177a31f`,
+  W1.4 `b418cb0`+`31c0ca4`, W1.5 `c16592b`, W1.7 `a26a8c1`, W2.1 `632aa7d`+`b4d4a62`,
+  W2.2 `8be4ac1`, W2.3 `7e34936`+`ba3df64`, W2.4 `c75c9c6`, W2.5 `6359219`+`5c21c6b`,
+  W3.2 `38c3cda`+`b755895`, WAVE4 `49c1dd9`, W3.1 `ab44be9`, W3.4 tag `v1.1.0-demo`.
+- Two deploys: after W1.4/W1.6 (plus a hotfix deploy for the /health Host exemption) and after W2.4.
+- Pushed to rewind-seed main + tag; full tree mirrored to seedlocal `71c148f`.
 
-## Next task
-- Deploy once (`flyctl deploy --app rewind-ledger --ha=false --remote-only`), then W1.2 live f1, then W1.5.
+## Remaining
+- W3.3 submission: BLOCKED on the external form URL (not in the repo). DONE.md holds the table.
+- Video: `demo.mp4` in the repo (2:46); public URL still needs an upload destination.
 
 ## Open questions / blockers
-- W3.3 submission form URL is not present anywhere in the repo; external human action required.
-- W3.1 public video URL cannot be produced without an upload destination; local `demo.mp4` will be recorded.
+- None technical. All local and live gates green.

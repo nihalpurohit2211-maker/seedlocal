@@ -4,11 +4,11 @@ Six questions, six answers. Each answer ends with the command that proves it.
 
 ### Q1 — Why not an audit log or event sourcing?
 
-An audit log records what changed but not which change was wrong, and event sourcing gives history and replay without naming the first bad write. Rewind evaluates seven rules on every write and blames the first pass→fail transition, so attribution is a verdict, not a log. Prove it with `npm run demo`.
+An audit log records what changed but not which change was wrong, and event sourcing gives history and replay without naming the first bad write. Rewind evaluates seven rules on every write and blames the first write that breaks a rule, so attribution is a verdict, not a log. Prove it with `npm run demo`.
 
 ### Q2 — How do you know it was seq 10, not seq 14?
 
-Attribution is the first pass→fail transition: INV-QTY-MATCH passes at seq 6 and fails at seq 10, while PayBot's later writes at seq 14 and seq 28 touch the same invoice but not the rule that broke first. The evaluation is deterministic, so the same world always names the same seq. Prove it with `node --test seam/01-repair.seam.mjs`.
+Attribution names the first write that breaks a rule: INV-QTY-MATCH passes at seq 6 and fails at seq 10, while PayBot's later writes at seq 14 and seq 28 touch the same invoice but not the rule that broke first. `attribution.js` proves a prior ledger row exists for the entity before `first_bad_seq` and that this write stands alone; it does not replay the rule over history. The evaluation is deterministic, so the same world always names the same seq. Prove it with `node --test seam/01-repair.seam.mjs`.
 
 ### Q3 — What happens when two agents write the same field at once?
 
@@ -24,4 +24,4 @@ The payment is never rewritten: ₹95,580 left an account, and silently restatin
 
 ### Q6 — What does a restart do, and what does production mean here?
 
-The database is one SQLite file on a persistent volume with WAL on and a busy timeout, so a restart re-opens the same world and the ledger, alerts and agents survive. Production here means one Fly machine, one volume, an HTTP health check and a graceful SIGTERM, with no high availability and no horizontal scale. Prove it with `node --test seam/03-restart.seam.mjs`.
+The database is one SQLite file on a persistent volume with WAL on and a busy timeout, so a restart re-opens the same world and the ledger, alerts and agents survive. Production here means one Fly machine, one volume, an HTTP health check that probes `/health?deep=1`, and a graceful SIGTERM, with no high availability and no horizontal scale. The server serves a landing page at `/` and a read-only `/proof`, refuses a disallowed `Origin` or `Host` with `403` (the platform probe `GET /health` is exempt so Fly's internal health check can reach it; every other path refuses), and gates `run_scenario` and `reset_demo_data` behind `ALLOW_RESET`. Prove it with `node --test seam/03-restart.seam.mjs`.

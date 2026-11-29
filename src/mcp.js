@@ -38,6 +38,7 @@ import { toZod } from './schema-bridge.js';
 import { log } from './log.js';
 import { systemHealth } from './health.js';
 import { renderLanding } from './landing.js';
+import { renderProof } from './proof.js';
 
 export const DEFAULT_PROTOCOL = '2026-07-28';
 export const MAX_BODY = 1024 * 1024;
@@ -250,19 +251,6 @@ function authorize(req, pathSecret, config, messages) {
 async function handle(req, res, { config, handler, db, onShutdown }) {
   const protocol = protocolFor(req);
 
-  // DNS-rebinding guard (W1.1): reject a disallowed Host or Origin before any
-  // routing. A missing Host is 403, not a pass; a missing Origin is allowed
-  // because non-browser clients do not send one.
-  const headers = new Headers(req.headers);
-  const rejected =
-    hostHeaderValidationResponse({ headers }, ALLOWED_HOSTS) ||
-    originValidationResponse({ headers }, ALLOWED_ORIGINS);
-  if (rejected) {
-    req.resume();
-    await pipeResponse(res, rejected, protocol);
-    return;
-  }
-
   let url;
   try {
     url = new URL(req.url ?? '/', 'http://127.0.0.1');
@@ -272,6 +260,27 @@ async function handle(req, res, { config, handler, db, onShutdown }) {
   }
 
   const pathname = url.pathname;
+
+  // DNS-rebinding guard (W1.1): reject a disallowed Host or Origin before any
+  // routing. A missing Host is 403, not a pass; a missing Origin is allowed
+  // because non-browser clients do not send one.
+  //
+  // The platform health probe is exempt (W1.1b): Fly sends the machine's
+  // private IP as Host, which is not in the allowlist. `GET /health` is public,
+  // read-only and token-free, so it alone skips both validations; every other
+  // path still runs them.
+  const isPlatformHealth = req.method === 'GET' && pathname === '/health';
+  if (!isPlatformHealth) {
+    const headers = new Headers(req.headers);
+    const rejected =
+      hostHeaderValidationResponse({ headers }, ALLOWED_HOSTS) ||
+      originValidationResponse({ headers }, ALLOWED_ORIGINS);
+    if (rejected) {
+      req.resume();
+      await pipeResponse(res, rejected, protocol);
+      return;
+    }
+  }
 
   // Dev-only graceful shutdown (D-013): Windows cannot deliver a catchable
   // SIGTERM, so the test and the operator use this route instead. It is
@@ -324,6 +333,22 @@ async function handle(req, res, { config, handler, db, onShutdown }) {
       res.end(html);
     } catch (err) {
       log('error', 'landing.error', { message: err.message });
+      sendJson(res, 503, { status: 'error', error: 'db_unreachable' }, protocol);
+    }
+    return;
+  }
+
+  // Proof exhibit (W1.4): exact path only, so it never shadows /mcp.
+  if (req.method === 'GET' && pathname === '/proof') {
+    try {
+      const html = renderProof(db, config);
+      res.writeHead(200, {
+        'content-type': 'text/html; charset=utf-8',
+        'MCP-Protocol-Version': protocol,
+      });
+      res.end(html);
+    } catch (err) {
+      log('error', 'proof.error', { message: err.message });
       sendJson(res, 503, { status: 'error', error: 'db_unreachable' }, protocol);
     }
     return;

@@ -9,10 +9,14 @@
 - No task worktrees yet. Worktrees are created per task under `.opencode/worktrees/<id>` and removed after merge.
 
 ## Completed tasks
-- W1.1 Origin + Host 403 â€” `46cffd7`, merged to main, worktree removed. Gate: s23 pass 4, verify:all 93 pass / fail 0, smoke 4/4, golden ok, seam 10/10.
+- W1.1 Origin + Host 403 — `46cffd7`.
+- W1.3 Landing page at `/` — `1fab475`.
+- W1.6 Non-string entity/field ? bad_input — `177a31f`.
+- W1.4 `/proof` + `docs/proof.html` — `b418cb0`, `31c0ca4` (reproducible build fix).
+- All merged to main; worktrees removed.
 
 ## Next task
-- W1.3 Landing page at `/`.
+- Deploy once (`flyctl deploy --app rewind-ledger --ha=false --remote-only`), then W1.2 live f1, then W1.5.
 
 ## Open questions / blockers
 - W3.3 submission form URL is not present anywhere in the repo; external human action required.

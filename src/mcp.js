@@ -5,7 +5,8 @@
 // `@modelcontextprotocol/server` handler and puts the write-tool auth, request
 // size limit and content-type gate in front of it.
 //
-//   GET  /health          -> 200 health snapshot (?deep=1 verifies the chain)
+//   GET  /health          -> 200 health snapshot, or 503 when a deep probe
+//                            (?deep=1) finds a broken chain
 //   POST /__shutdown      -> 202 (development/test only; admin bearer)
 //   POST /mcp             -> buffered JSON-RPC, dual-era via the SDK handler
 //   POST /mcp/<secret>    -> same, with the admin token as a capability URL
@@ -314,7 +315,11 @@ async function handle(req, res, { config, handler, db, onShutdown }) {
   if (req.method === 'GET' && pathname === '/health') {
     try {
       const deep = url.searchParams.get('deep') === '1';
-      sendJson(res, 200, systemHealth(db, config, { deep }), protocol);
+      const body = systemHealth(db, config, { deep });
+      // The platform health check keys on the status code, so a broken chain
+      // must fail it: deep + intact === false answers 503 with the same body.
+      const status = deep && body.ledger.intact === false ? 503 : 200;
+      sendJson(res, status, body, protocol);
     } catch (err) {
       log('error', 'health.error', { message: err.message });
       sendJson(res, 503, { status: 'error', error: 'db_unreachable' }, protocol);

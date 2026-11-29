@@ -1,0 +1,11 @@
+node_modules/
+.overnight/
+data/*.db
+.opencode/worktrees/
+*.log
+.env
+.secrets/
+data/
+.opencode/
+# CLI session transcript exports
+session-ses_*.md
